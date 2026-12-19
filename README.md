@@ -2,6 +2,10 @@
 
 **Claude Code that doesn't say "done" until it has checked.**
 
+![DoneWell on a test repo: it asks for a brief, blocks an edit until the brief exists, and holds back "Done!" until the reply says what was checked](assets/demo.gif)
+
+*Real output from the plugin's hooks on a test repo, with sample messages.*
+
 I use Claude Code every day on real projects: games, web apps, videos. It's fast. It's also happy to tell you "Done!"
 when nothing was run, to rebuild something you didn't ask it to touch, and to lose the thread halfway through a long
 session.
