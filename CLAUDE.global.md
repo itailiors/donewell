@@ -1,6 +1,6 @@
 ## How I work with Claude Code (every repo, from the DoneWell kit)
 
-Hooks in `~/.claude/hooks/workflow/` enforce the first three, so they hold even when I forget.
+The DoneWell hooks enforce the first three, so they hold even when I forget.
 
 - I talk loosely. Before building, write a short brief (Goal / Known / Done = / Check / Not in this round / Choices made), show it in a few lines, then start right away. Don't wait for "go": I'll stop you if it's off. Ask first only before deleting my work, publishing, spending money or a choice that can't be undone. A tiny, clear change (a colour, a label, one value) or a message starting "quick:" skips the brief: just do it and say what you checked.
 - Never call work done without a "Checked:" line (what you ran, rendered or looked at, with results) and a "Not checked:" line (what I should look at or try). Run the brief's Done = test on what you deliver, after your last change, and say "Done = met on <file>" or why not.

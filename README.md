@@ -18,20 +18,49 @@ careful senior developer would:
 It also comes with a small kit: taste rules against generic, AI-looking output, repo templates, starters (static site,
 Vite, Unity, Chrome extension, Remotion, Blender, Python) and skills that set up and score your repos.
 
-Tested on Windows and Linux with Claude Code and your own Claude plan. Not made by or affiliated with Anthropic.
-MIT licensed.
+Works as a Claude Code plugin, or through an installer script. Not made by or affiliated with Anthropic. MIT licensed.
 
 <!-- Demo GIF to add: a loose ask, the brief appearing, an off-limits edit stopped, the reply ending in Checked: and Not checked: -->
 
 ## What you need
 
-- **Claude Code**, installed and signed in with **your own Claude plan**. The setup switches Claude Code to Opus at high
-  effort, which uses your plan's limits faster than the default. After step 3, type `/model` in a session to check. If
-  your plan doesn't offer Opus, Claude Code uses its default model and everything else still works.
+- **Claude Code**, installed and signed in with **your own Claude plan**. The installer switches Claude Code to Opus at
+  high effort, which uses your plan's limits faster than the default. If your plan doesn't offer Opus, Claude Code uses
+  its default model and everything else still works.
 - **Git** and **Node.js 22 LTS** (or newer): `git --version` and `node --version`.
 - Your **git name** set: `git config --global user.name "Your Name"`.
 
-## Install (about 10 minutes)
+## Install as a plugin (about 2 minutes)
+
+In Claude Code:
+
+```
+/plugin install donewell --marketplace itailiors/donewell
+```
+
+Or in a terminal:
+
+```
+claude plugin install donewell --marketplace itailiors/donewell
+```
+
+On a Claude Code version older than 2.1.292, add the marketplace first, then install:
+
+```
+claude plugin marketplace add itailiors/donewell
+claude plugin install donewell@donewell
+```
+
+Start a new session and it's on. The hooks call you by the first word of your git user name.
+
+The plugin doesn't change your settings. For the full setup, type `/model` and pick Opus, and set effort to high. The
+installer below does that for you and also turns on three helper plugins (pstack, context7 and Matt Pocock's skills).
+
+## Or install with the installer (about 10 minutes)
+
+The installer sets Opus at high effort, turns on the three helper plugins and writes the rules into your own
+`~/.claude/CLAUDE.md`. If you have both, the installer's copy runs and the plugin stays quiet. The plugin is tested on
+Linux, the installer on Windows and Linux.
 
 In PowerShell on Windows, or a terminal on macOS or Linux:
 
@@ -159,13 +188,14 @@ first-time-viewer look at screens and videos. Plugins you get in every repo: pst
 
 ## Your own notes
 
-Add your own rules (your experience, how you like answers) to `~/.claude/CLAUDE.md` **outside** the block marked
-`donewell:start ... donewell:end`. Reinstalling replaces only that block and the kit folder.
+Add your own rules (your experience, how you like answers) to `~/.claude/CLAUDE.md`. With the installer, keep them
+**outside** the block marked `donewell:start ... donewell:end`: reinstalling replaces only that block and the kit folder.
 
 ## Updating and undoing
 
-- Update: `git pull` in `donewell`, then run the install line again with `--yes`.
-- Undo: the install line with `--yes --uninstall`. Model, effort and plugins stay; restore `settings.json.bak-*` to undo
+- Plugin: `claude plugin update donewell@donewell` to update, `claude plugin uninstall donewell@donewell` to remove.
+- Installer, update: `git pull` in `donewell`, then run the install line again with `--yes`.
+- Installer, undo: the install line with `--yes --uninstall`. Model, effort and plugins stay; restore `settings.json.bak-*` to undo
   those, or turn a plugin off in `/plugin`.
 
 ## Ideas and problems

@@ -1,0 +1,10 @@
+{
+  "name": "donewell",
+  "displayName": "DoneWell",
+  "description": "A Claude Code setup that won't say done until it has checked: a short brief before edits, a Checked: line before done, off-limits paths, and handoffs for long sessions.",
+  "author": { "name": "DoneWell contributors" },
+  "homepage": "https://github.com/itailiors/donewell",
+  "repository": "https://github.com/itailiors/donewell",
+  "license": "MIT",
+  "keywords": ["hooks", "workflow", "definition-of-done", "verification", "handoff", "brief"]
+}

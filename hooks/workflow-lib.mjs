@@ -2,6 +2,7 @@
 // State lives in .claude/state/ (gitignored), one JSON file per Claude session.
 import { execSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -104,6 +105,12 @@ export const doneTest = brief => ((brief.match(/^\s*[-*]?\s*\**done\s*=\**\s*(.+
 export const DONE_REPORTED = /done\s*=\s*\**\s*(met|not met|not run|partly met)\b/i;
 
 export const isGlobal = () => process.argv.includes('--global');
+// Run as the DoneWell plugin (hooks/hooks.json passes --plugin) rather than from an install.mjs copy.
+export const isPlugin = () => process.argv.includes('--plugin');
+// Where the kit's files are: next to these hooks for the plugin, ~/.claude/donewell/kit for an install.
+export const kitDir = () => isPlugin() ? path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'kit') : path.join(os.homedir(), '.claude', 'donewell', 'kit');
+// The kit folder as Claude is told it: the real path for the plugin, the short one for an install.
+export const kitShown = () => isPlugin() ? kitDir().replace(/\\/g, '/') : '~/.claude/donewell/kit';
 export async function readEvent() {
   let raw = '';
   for await (const c of process.stdin) raw += c;
@@ -113,6 +120,8 @@ export async function readEvent() {
   // Installed for the user (~/.claude/hooks/workflow, run with --global): stand aside where a repo ships
   // its own copy, and outside a git repo (a chat in the home folder needs no brief). A folder of repos
   // (a projects folder) counts even when it isn't a repo itself, so jobs started there land in the right repo.
+  // The plugin steps aside where install.mjs has put its own copy of these hooks, so nothing runs twice.
+  if (isPlugin() && fs.existsSync(path.join(os.homedir(), '.claude', 'hooks', 'workflow', 'workflow-lib.mjs'))) process.exit(0);
   if (isGlobal() && (fs.existsSync(path.join(root(), '.claude', 'hooks', 'prompt-router.mjs')) || (!fs.existsSync(path.join(root(), '.git')) && !hubRepos().length))) process.exit(0);
   return ev;
 }
@@ -144,12 +153,19 @@ export function detectChecks(dir = root()) {
 }
 
 // A partner install (install.mjs --partner) writes ~/.claude/donewell/profile.json with the person's own name and
-// rule tag. Only the user-level copy (--global) reads it; with no profile the defaults stay as they were.
+// rule tag. Only the user-level copy (--global) reads it. The plugin reads the same file if it exists, and otherwise
+// takes the first word of the git user name; with neither the defaults stay as they were.
 export function profile() {
   if (!isGlobal()) return {};
-  // ~/.claude/donewell since the rename; ~/.claude/donewell for an install from before it.
-  const base = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  // ~/.claude/donewell since the rename; ~/.claude/repo-maker for an install from before it.
+  const base = isPlugin() ? path.join(os.homedir(), '.claude') : path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
   for (const dir of ['donewell', 'repo-maker']) { try { return JSON.parse(fs.readFileSync(path.join(base, dir, 'profile.json'), 'utf8')); } catch {} }
+  if (isPlugin()) {
+    let person = '';
+    try { person = execSync('git config --global user.name', { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'], timeout: 2000 }).trim().split(/\s+/)[0]; } catch {}
+    const tag = person.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '');
+    if (person && tag) return { person, tag };
+  }
   return {};
 }
 
