@@ -1,0 +1,13 @@
+{
+  "person": "{the name in ~/.claude/donewell/profile.json}",
+  "handoffAtTokens": 150000,
+  "rulesFile": "docs/taste.md",
+  "checks": [
+    "{command that must pass, e.g. `npm run build`}",
+    "{UI: screenshots at 390 px and 1280 px, looked at against docs/taste.md}"
+  ],
+  "judge": [
+    "{Visual: give screenshots and on-screen text (not the brief) to the `fresh-viewer` agent; its sentence must match the brief's Goal}",
+    "{Sound: list what the person should listen for, where, on phone and laptop speakers}"
+  ]
+}
