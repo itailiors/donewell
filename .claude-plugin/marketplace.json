@@ -1,0 +1,12 @@
+{
+  "name": "donewell",
+  "description": "DoneWell for Claude Code",
+  "owner": { "name": "DoneWell contributors" },
+  "plugins": [
+    {
+      "name": "donewell",
+      "source": "./",
+      "description": "A brief before edits, proof before done, off-limits paths and handoffs for long sessions."
+    }
+  ]
+}

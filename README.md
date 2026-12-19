@@ -1,181 +1,197 @@
 # DoneWell
 
-**A Claude Code setup that won't say "done" until it has checked its work.**
+**Claude Code that doesn't say "done" until it has checked.**
 
-Claude Code is fast, but it often says "Done!" when it isn't. DoneWell adds four small hooks so it works the way a
-careful senior developer would:
+I use Claude Code every day on real projects: games, web apps, videos. It's fast. It's also happy to tell you "Done!"
+when nothing was run, to rebuild something you didn't ask it to touch, and to lose the thread halfway through a long
+session.
 
-- **Brief first.** Talk loosely. Claude turns it into a short brief (the goal, what "done" means, how it will check)
-  and starts. It can't edit files until that brief exists.
-- **Proof before "done".** A reply that changed files can't end without a `Checked:` line (what it ran, rendered or
-  looked at) and a `Not checked:` line (what you should try yourself).
-- **Off limits stays off limits.** Paths you mark "ask first" are blocked until you say yes.
-- **Handoffs instead of a muddle.** Around 150k tokens of context, Claude writes a handoff for the job, and the next
-  session picks it up on the same branch.
-- **Corrections become checks.** When you correct it, it fixes the problem and adds a test or a one-line rule so it
-  doesn't happen again.
+DoneWell is a small set of hooks, skills and rules that fixes those habits. It doesn't take the wheel from you. You
+still talk loosely and decide what gets built. It just makes Claude work the way a careful senior developer would:
+plan in a few lines, stay inside the lines you drew, and show proof before calling anything finished.
 
-It also comes with a small kit: taste rules against generic, AI-looking output, repo templates, starters (static site,
-Vite, Unity, Chrome extension, Remotion, Blender, Python) and skills that set up and score your repos.
+Hack on it. Everything is plain JavaScript and Markdown.
 
-Tested on Windows and Linux with Claude Code and your own Claude plan. Not made by or affiliated with Anthropic.
-MIT licensed.
+Not made by or affiliated with Anthropic. MIT licensed.
 
-<!-- Demo GIF to add: a loose ask, the brief appearing, an off-limits edit stopped, the reply ending in Checked: and Not checked: -->
+## Installation (2-minute setup)
 
-## What you need
+### 1. Install the plugin
 
-- **Claude Code**, installed and signed in with **your own Claude plan**. The setup switches Claude Code to Opus at high
-  effort, which uses your plan's limits faster than the default. After step 3, type `/model` in a session to check. If
-  your plan doesn't offer Opus, Claude Code uses its default model and everything else still works.
-- **Git** and **Node.js 22 LTS** (or newer): `git --version` and `node --version`.
-- Your **git name** set: `git config --global user.name "Your Name"`.
-
-## Install (about 10 minutes)
-
-In PowerShell on Windows, or a terminal on macOS or Linux:
-
-1. Clone it next to your other projects:
-   ```
-   cd ~/projects
-   git clone https://github.com/itailiors/donewell
-   cd donewell
-   ```
-2. See what it would change (nothing is written yet):
-   ```
-   node install.mjs --name YourFirstName --owners your-github-name
-   ```
-   `--name` is what the hooks call you. `--owners` lists the GitHub accounts whose repos the `repo-check` skill may run
-   commands in. If you also work in a team account's repos, add it: `--owners your-github-name,your-team`.
-3. If the list looks right, run the same line again with `--yes` at the end. It backs up `~/.claude/settings.json`
-   first, and keeps your own settings and your own notes in `~/.claude/CLAUDE.md`.
-4. Start `claude` once. It asks you to trust three plugin sources (pstack, context7 and Matt Pocock's skills): say yes.
-   Then run `/pstack:setup-pstack` once and start a new session.
-
-## Start working
+**In Claude Code:**
 
 ```
-cd ~/projects/your-repo
-claude
+/plugin install donewell --marketplace itailiors/donewell
 ```
 
-Start each session in the repo's own folder. One job per session. The global hooks from this kit run there, and a repo
-with no `CLAUDE.md` gets set up with the `new-repo` skill on first use.
+**In a terminal:**
 
-## Repos that ship their own copy
+```
+claude plugin install donewell --marketplace itailiors/donewell
+```
 
-If a repo ships its own copy of these hooks in `.claude/hooks/`, that copy runs there and the global one steps aside.
+**On Claude Code older than 2.1.292**, add the marketplace first:
+
+```
+claude plugin marketplace add itailiors/donewell
+claude plugin install donewell@donewell
+```
+
+Update later with `claude plugin update donewell@donewell`.
+
+### 2. Optional: the full setup
+
+DoneWell works with any model. It works best on Opus at high effort: type `/model`, pick Opus, and set effort to high where
+your version offers it. That uses your plan's limits faster than the default.
+
+Want that set for you, plus three helper plugins (pstack, context7 and Matt Pocock's skills)? Use the
+[installer](#the-installer) instead. If you end up with both, the installer's copy runs and the plugin stays quiet.
+
+### 3. Ready to go
+
+Start a new session in a repo's own folder and talk the way you normally would. The hooks call you by the first word
+of your git user name. Need Node.js 22 or newer, and git.
+
+> **Tip:** start a message with `quick:` to skip the brief for a small fix. A tiny, clear change ("make the button
+> blue") skips it by itself.
+
+## Why DoneWell exists
+
+### #1: It Says "Done" When It Isn't
+
+You ask for a fix. Claude edits three files and tells you it's done. It never ran the tests, never opened the page,
+never listened to the audio. You find out an hour later.
+
+**The fix:** a reply that changed files can't end without a `Checked:` line (what it ran, rendered or looked at, with
+results) and a `Not checked:` line (what you should try yourself). Every job also gets a one-line **Done =** test, and
+Claude has to say whether it met it on the files it's actually handing over. A `Stop` hook enforces this, so it holds
+even when the rules slip out of context.
+
+### #2: It Builds The Wrong Thing
+
+You describe something in passing. Claude takes the first reading and runs with it for twenty minutes.
+
+**The fix:** loose talk becomes a short brief first: the goal in your words, what "done" means, how it will check, what
+it's leaving out, and the choices it made for you. Edits are blocked until that brief exists. It shows you the brief
+in a few lines and starts straight away, so you can stop it if it's off, without having to say "go" every time. New
+work also gets a vision pass that rewrites your idea as the prompt a top professional would hand over.
+
+### #3: It Touches Things You Didn't Ask About
+
+You wanted the menu fixed. It also "tidied up" the engine everything else depends on.
+
+**The fix:** anything the brief marks "not in this round", and any path a repo lists as ask-first, is blocked until
+you say yes. Claude asks in one line and keeps working on the rest.
+
+### #4: Long Sessions Turn To Mush
+
+Past a certain size, sessions get compacted, rules fall out, and the work drifts.
+
+**The fix:** around 150k tokens of context, Claude finishes its step and writes a handoff for the job, then tells you
+to `/clear`. The next session picks up that job's handoff on the same branch, so two jobs in one folder never take
+over each other's work. After a compaction, it re-reads the brief before the next edit.
+
+### #5: It Makes The Same Mistake Twice
+
+You correct it, it apologises, and next week it does it again.
+
+**The fix:** a correction is logged and turned into a check (a script, a test or a hook) where it can be, and a
+one-line rule where it can't. Run the `rules-from-notes` skill once a week to sweep up repeats.
+
+### Summary
+
+DoneWell doesn't add a process for you to follow. It adds four hooks that hold Claude to one: brief, stay in bounds,
+check, hand off. You keep talking the way you think.
 
 ## Prompts to paste
 
-Start Claude in the repo's own folder, paste one of these, and change the parts in [brackets]. You can also just talk
-loosely: Claude turns it into a short brief and starts. These only save you typing.
+You can just talk. These save typing; change the parts in [brackets].
 
-**A. Improve any repo**
-```
-Look over this repo with fresh eyes and make it better. First list the 3 changes that would help most (what's broken,
-slow, confusing or looks generic), with a score out of 10 for where it is now. Then do the top one on a branch, check
-it really works, and open a draft PR. If CLAUDE.md is missing, set the repo up with the new-repo skill first.
-```
+- **Improve any repo:** `Look over this repo with fresh eyes. List the 3 changes that would help most with a score out
+  of 10 for where it is now, then do the top one on a branch, check it works, and open a draft PR.`
+- **Fix a bug:** `[What goes wrong and how to make it happen]. Find the cause before changing anything, add a test that
+  fails because of it, fix it, and show the test passing.`
+- **Start a project:** `Set up this folder as a new [web game / Unity game / Chrome extension] with the new-repo skill.
+  Before any look work, show me 2-3 directions from real references and let me pick.`
+- **Make it look less generic:** `This looks generic. Follow the look guide: 2-3 directions from real references, side
+  by side. Apply my pick, then get a fresh-viewer take before calling it done.`
+- **Pick up where you left off:** `Read the newest handoff for this job and carry on from its next step. Tell me in
+  two lines where it stands first.`
 
-**B. Improve a Blender scene or render**
-```
-Use the blender-look skill. Make [the scene or object, e.g. the stage with the guitar] look finished: real materials,
-the place framed around it, light in layers, a few details that make it feel lived in. Keep this project's own style
-file if it has one. Render a draft, look at it, fix what looks off, and show me the before and after.
-```
+## Reference
 
-**C. A shared team repo**
-```
-Read CLAUDE.md and my handoff in docs/handoff/. Then [the feature or bug, e.g. make the jump feel heavier].
-Follow the repo's own rules and checks, work on a branch, and open a draft PR. Tell me what to try by hand.
-```
+### Hooks
 
-**D. Start a new project**
-```
-Set up this folder as a new [kind, e.g. web game on GitHub Pages / Unity game / Chrome extension] with the new-repo
-skill. Before any look work, show me 2-3 directions based on real references and let me pick.
-```
+These run on their own. You never type them.
 
-**E. Fix a bug**
-```
-[What goes wrong, and how to make it happen]. Find the cause before changing anything, add a test that fails because
-of it, fix it, and show the test passing. Draft PR.
-```
+- **Brief gate** (`UserPromptSubmit`, `PreToolUse`): turns loose talk into a brief and blocks edits until it exists,
+  plus ask-first paths.
+- **Done gate** (`Stop`): no "done" without `Checked:`, `Not checked:` and the Done = result. Writes the handoff
+  near the context limit.
+- **Session brief** (`SessionStart`): picks up this branch's handoff, re-anchors after compaction, and offers repo
+  setup where there's no `CLAUDE.md`.
+- **Rules** (`SessionStart`, plugin only): hands Claude the standing rules in
+  [CLAUDE.global.md](CLAUDE.global.md) at the start of each session.
 
-**F. Make a site, app or game look better**
-```
-This looks generic. Follow the look guide: give me 2-3 directions from real references, side by side, and let me
-pick. Then apply the pick, and get a fresh-viewer take before calling it done.
-```
+### Skills
 
-**G. A short video (Remotion or Blender)**
-```
-Make a [length]-second video about [subject] for [where it goes]. Follow the video guide. Show me a contact sheet of
-the draft before the final render.
-```
+- **[new-repo](skills/new-repo/SKILL.md):** sets up a repo with a short `CLAUDE.md`, taste rules and checks, adding
+  only the starters and guides that fit it.
+- **[repo-check](skills/repo-check/SKILL.md):** scores each of your repos out of 10 and names the one fix that helps
+  most. Report only.
+- **[rules-from-notes](skills/rules-from-notes/SKILL.md):** turns repeated corrections into checks first and rules
+  second.
+- **[blender-look](skills/blender-look/SKILL.md):** defaults that make Blender scenes look finished: real materials,
+  framing, light in layers.
 
-**H. Fresh eyes on a screen or video**
-```
-Use the fresh-viewer agent on [the screenshot, frames or contact sheet]. Give it only the images, not our goal, and
-tell me what a first-time viewer would notice.
-```
+### Agent
 
-**I. Pick up where I left off**
-```
-Read the newest handoff for this job and carry on from its next step. Tell me in two lines where it stands first.
-```
+- **[fresh-viewer](agents/fresh-viewer.md):** looks at screenshots or video frames the way a first-time viewer would,
+  with no context from your session.
 
-**J. Check all my repos** (report only, changes nothing)
-```
-Run the repo-check skill and give me each repo's score out of 10 and the one fix that would help most.
-```
+### Kit
 
-**K. Weekly: stop repeating the same mistakes**
+- **[Taste](kit/taste.md) and [workflow](kit/workflow.md):** the rules behind the hooks, including the 8 out of 10
+  bar and never changing a test to raise a score.
+- **Guides:** [look](kit/guides/look.md), [video](kit/guides/video.md), [animation](kit/guides/animation.md),
+  [Blender](kit/guides/blender.md), [multiplayer](kit/guides/multiplayer.md).
+- **Starters:** [static site](kit/starters/web-static.md), [Vite](kit/starters/web-vite.md),
+  [Unity](kit/starters/unity.md), [Chrome extension](kit/starters/chrome-wxt.md),
+  [Remotion](kit/starters/remotion.md), [Blender](kit/starters/blender.md), [Python](kit/starters/python-uv.md).
+
+## The installer
+
+The backup way in, and the one to use for the full setup. It sets Opus at high effort, turns on pstack, context7 and
+Matt Pocock's skills, and writes the rules into your own `~/.claude/CLAUDE.md`. Tested on Windows and Linux.
+
 ```
-Run the rules-from-notes skill for this repo.
+cd ~/projects
+git clone https://github.com/itailiors/donewell
+cd donewell
+node install.mjs --name YourFirstName --owners your-github-name
 ```
 
-**L. A loose idea you can't put into words yet**
-```
-[your idea, as messy as you like]
-```
-No slash command: the vision pass turns it into a sharp prompt at the top of the brief by itself.
+That first run changes nothing and lists what it would do. If it looks right, run the same line again with `--yes`.
+It backs up `~/.claude/settings.json` first and keeps your own settings and notes. `--owners` lists the GitHub
+accounts whose repos `repo-check` may run commands in.
 
-## What the hooks do
+Then start `claude` once, say yes to trusting the three plugin sources, and run `/pstack:setup-pstack`.
 
-| You'll notice | What happens |
-|---|---|
-| You talk loosely | Claude writes a short brief (Goal, Done =, Check, what's left out), shows it, and starts. Tiny clear changes, or a message starting `quick:`, skip it. |
-| You describe something new | A vision pass runs first (pstack `sharpen` and `reframe`): the brief opens with "Vision →", your idea rewritten as the prompt a top professional would hand over. pstack skills then run when their situation comes up; you never type one. |
-| Claude tries to edit before briefing | The edit is blocked until the brief exists. Paths marked "ask first" need your yes. |
-| Claude says it's done | It must add "Checked:" (what it ran or looked at) and "Not checked:" (what you should try), and run the brief's Done = test. |
-| The session gets long (~150k tokens) | Claude writes a handoff and tells you to `/clear`; the next session picks it up on the same branch. |
-| You correct Claude | It's logged, and Claude turns it into a check or a one-line rule. The weekly `rules-from-notes` skill sweeps up repeats. |
+- **Your own notes:** add them to `~/.claude/CLAUDE.md` outside the block marked `donewell:start ... donewell:end`.
+- **Update:** `git pull` in `donewell`, then run the install line again with `--yes`.
+- **Undo:** the install line with `--yes --uninstall`. Restore `settings.json.bak-*` to undo the model, effort and
+  plugins.
 
-Skills you get: `new-repo`, `repo-check`, `rules-from-notes`, `blender-look`, plus the `fresh-viewer` agent for a
-first-time-viewer look at screens and videos. Plugins you get in every repo: pstack (run by situation, see
-`~/.claude/donewell/kit/pstack-routing.md`), context7 (current library docs) and Matt Pocock's skills.
-
-## Your own notes
-
-Add your own rules (your experience, how you like answers) to `~/.claude/CLAUDE.md` **outside** the block marked
-`donewell:start ... donewell:end`. Reinstalling replaces only that block and the kit folder.
-
-## Updating and undoing
-
-- Update: `git pull` in `donewell`, then run the install line again with `--yes`.
-- Undo: the install line with `--yes --uninstall`. Model, effort and plugins stay; restore `settings.json.bak-*` to undo
-  those, or turn a plugin off in `/plugin`.
+If a repo ships its own copy of these hooks in `.claude/hooks/`, that copy runs there and the global one steps aside.
 
 ## Ideas and problems
 
-Found something that would help every repo, or something that broke? Claude lists "Kit ideas" at the end of a research
-job. Open an issue on this repo with them, or with what went wrong and your Claude Code version.
+Found something that would help every repo, or something that broke? Open an issue with what happened and your Claude
+Code version.
 
 ## Credits
 
-The three plugins the installer turns on come from their own authors and sources, and aren't part of this repo:
+The three helper plugins come from their own authors and aren't part of this repo:
 [pstack](https://github.com/cursor/plugins), [context7](https://github.com/anthropics/claude-plugins-official) and
 [Matt Pocock's skills](https://github.com/mattpocock/skills).
 

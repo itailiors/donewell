@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readEvent, load, save, context, config, root, stateDir, briefFile, BRIEF, HANDOFF_DIR, currentBranch, handoffBranch, hubRepos } from './workflow-lib.mjs';
+import { readEvent, load, save, context, config, root, stateDir, briefFile, BRIEF, HANDOFF_DIR, currentBranch, handoffBranch, hubRepos, kitDir } from './workflow-lib.mjs';
 
 const ev = await readEvent();
 const cfg = config();
@@ -51,7 +51,7 @@ const hubNote = hub.length ? [
 
 // A repo with no CLAUDE.md (a new project): the first brief sets it up from the DoneWell kit, adding only what fits.
 if (!hub.length && !read('CLAUDE.md')) {
-  const kit = path.join(os.homedir(), '.claude', 'donewell', 'kit', 'MANIFEST.md');
+  const kit = path.join(kitDir(), 'MANIFEST.md');
   context('SessionStart', [
     'This repo has no CLAUDE.md yet. Add one step to your first brief: set the repo up with the `new-repo` skill (kit index: ' + kit.replace(/\\/g, '/') + '). It adds a CLAUDE.md under 40 lines, docs/taste.md and .claude/workflow.json, plus only the starters and guides that fit this repo, on a branch. Skip this when the first message is a small change.',
     fs.existsSync(kit) ? '' : 'The kit is not installed on this machine (no MANIFEST.md): write a CLAUDE.md under 40 lines (what it is, how to run it, how to check a change, a "Definition of done") and say the kit was missing.',
