@@ -13,6 +13,7 @@
 //
 // Safe to run again after pulling: it replaces its own pieces and leaves everything else alone.
 // It also replaces an older claude-setup install (same hook folder, old CLAUDE.md block).
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -152,22 +153,69 @@ const copyDir = (fromRel, to) => {
 };
 const remove = p => { say(`remove ${p}`); if (!dry) fs.rmSync(p, { recursive: true, force: true }); };
 
+// Skill folders and the agent file sit beside the person's own in ~/.claude. One of theirs with the same name is copied
+// to ~/.claude/backups/donewell-<time>/ before it is replaced or removed, so nothing of theirs is lost. A copy this kit
+// put there itself (unchanged since: its fingerprint is in ~/.claude/donewell/installed.json) or one that is the same
+// as what goes in is replaced as before.
+// The backups sit outside skills/ and agents/, so Claude Code never loads a second copy. OWN 2026-12-20
+const stamp = new Date().toISOString().replace(/[:.]/g, '-');
+const backupRoot = path.join(claude, 'backups', `donewell-${stamp}`);
+const installedFile = path.join(kitHome, 'installed.json');
+let installedBefore = {};
+try { installedBefore = JSON.parse(fs.readFileSync(installedFile, 'utf8')).installed || {}; } catch {}
+const inClaude = p => path.relative(claude, p).replace(/\\/g, '/');
+// A file's or folder's fingerprint: every file name and its bytes.
+const fingerprint = p => {
+  const h = crypto.createHash('sha256');
+  try {
+    if (fs.statSync(p).isFile()) h.update(fs.readFileSync(p));
+    else for (const f of fs.readdirSync(p, { recursive: true, withFileTypes: true }).filter(d => d.isFile())
+      .map(d => path.relative(p, path.join(d.parentPath ?? d.path, d.name)).replace(/\\/g, '/')).sort()) h.update(f + '\0').update(fs.readFileSync(path.join(p, f))).update('\0');
+  } catch { return ''; }
+  return h.digest('hex');
+};
+// What goes in: a file name inside the target -> the file it comes from.
+const fileMap = fromRel => new Map(filesUnder(fromRel).map(f => [path.relative(fromRel, f).replace(/\\/g, '/'), src(f)]));
+const sameAs = (dest, files) => {
+  try {
+    if (fs.statSync(dest).isFile()) return files.size === 1 && fs.readFileSync(dest).equals(fs.readFileSync([...files.values()][0]));
+    const have = fs.readdirSync(dest, { recursive: true, withFileTypes: true }).filter(d => d.isFile())
+      .map(d => path.relative(dest, path.join(d.parentPath ?? d.path, d.name)).replace(/\\/g, '/'));
+    return have.length === files.size && have.every(f => files.has(f) && fs.readFileSync(path.join(dest, f)).equals(fs.readFileSync(files.get(f))));
+  } catch { return false; }
+};
+const keepTheirs = (dest, files) => {
+  if (!fs.existsSync(dest) || installedBefore[inClaude(dest)] === fingerprint(dest) || sameAs(dest, files)) return;
+  const to = path.join(backupRoot, inClaude(dest));
+  say(`back up ${dest} -> ${to} (not put there by DoneWell)`);
+  if (dry) return;
+  fs.mkdirSync(path.dirname(to), { recursive: true });
+  fs.cpSync(dest, to, { recursive: true });
+};
+const agentFile = path.join(claude, 'agents', 'fresh-viewer.md');
+const skillDir = name => path.join(claude, 'skills', name);
+
 if (partner && !uninstall) say('partner install: shared kit without the kit owner\'s own notes');
 // Hooks, the fresh-viewer agent, every skill folder in skills/, and the kit.
 if (uninstall) {
   remove(hookDir);
   remove(kitHome);
   if (oldShared) remove(oldKitHome);
-  for (const name of skillNames) remove(path.join(claude, 'skills', name));
+  for (const name of skillNames) { keepTheirs(skillDir(name), fileMap(`skills/${name}`)); remove(skillDir(name)); }
 } else {
   for (const f of fs.readdirSync(path.join(here, 'hooks')).filter(f => f.endsWith('.mjs') && !f.includes('.test.'))) write(path.join(hookDir, f), read(path.join(here, 'hooks', f)));
-  write(path.join(claude, 'agents', 'fresh-viewer.md'), read(src('agents/fresh-viewer.md')));
-  for (const name of skillNames) copyDir(`skills/${name}`, path.join(claude, 'skills', name));
+  keepTheirs(agentFile, new Map([['fresh-viewer.md', src('agents/fresh-viewer.md')]]));
+  write(agentFile, read(src('agents/fresh-viewer.md')));
+  for (const name of skillNames) { keepTheirs(skillDir(name), fileMap(`skills/${name}`)); copyDir(`skills/${name}`, skillDir(name)); }
   copyDir('kit', path.join(kitHome, 'kit'));
   if (oldShared) remove(oldKitHome);
   else if (fs.existsSync(oldKitHome)) say(`left ${oldKitHome} as it is (not a shared install of this kit)`);
   // Where this clone lives, so kit-update and repo-check can find the kit.
   write(path.join(kitHome, 'SOURCE'), here.replace(/\\/g, '/') + '\n');
+  // What this kit put in skills/ and agents/, so the next run replaces its own copies without backing them up
+  // (a copy someone has edited since no longer matches, and is backed up).
+  if (!dry) write(installedFile, JSON.stringify({ installed: Object.fromEntries([agentFile, ...skillNames.map(skillDir)].map(p => [inClaude(p), fingerprint(p)])) }, null, 2) + '\n');
+  else say(`write ${installedFile}`);
   // A partner's own name and rule tag, read by the hooks (no profile = the defaults).
   if (partner) {
     let person = arg('--name');
