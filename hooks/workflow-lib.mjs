@@ -33,6 +33,16 @@ export function worktreeOf(cwd, project) {
   }
 }
 export const stateDir = () => path.join(root(), '.claude', 'state');
+// The state folder holds briefs, handoffs and the person's own words (corrections.jsonl), so it never goes into git:
+// it gets its own .gitignore the moment it is made, in any repo, whatever the repo's own .gitignore says.
+// Files git already tracks there stay tracked. OWN 2026-12-20 (safety check before DoneWell went public)
+export const STATE_IGNORE = "# DoneWell's session state (briefs, handoffs, notes): kept out of git.\n*\n";
+export function ensureStateDir(dir = stateDir()) {
+  fs.mkdirSync(dir, { recursive: true });
+  const ignore = path.join(dir, '.gitignore');
+  try { if (!fs.existsSync(ignore)) fs.writeFileSync(ignore, STATE_IGNORE); } catch {}
+  return dir;
+}
 export const BRIEF = '.claude/state/brief.md'; // older, shared by every session in the folder; still accepted
 // Each session has its own brief, so two sessions in one folder never overwrite each other's.
 const sid = id => String(id || 'unknown').replace(/[^\w-]/g, '');
@@ -207,7 +217,7 @@ export function load(id) {
   catch { return { brief: 'none', edits: 0, checkedAtEdits: 0, handoffNudged: false }; }
 }
 export function save(id, s) {
-  fs.mkdirSync(stateDir(), { recursive: true });
+  ensureStateDir();
   fs.writeFileSync(file(id), JSON.stringify(s));
 }
 

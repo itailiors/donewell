@@ -1,7 +1,8 @@
 // PreToolUse hook (Edit|Write|MultiEdit|NotebookEdit|Bash). Blocks changes until a brief is written
 // (and, with waitForGo, until the person has said "go"), blocks changes to ask-first paths the brief doesn't allow,
 // and records edits so the done gate knows work happened.
-import { readEvent, load, save, rel, config, briefGateOff, canWork, briefAsk, briefFile, isBriefPath, HANDOFF_DIR, offLimits, readBrief, hubRepos, briefRepo, turnText } from './workflow-lib.mjs';
+import path from 'node:path';
+import { readEvent, load, save, rel, root, ensureStateDir, config, briefGateOff, canWork, briefAsk, briefFile, isBriefPath, HANDOFF_DIR, offLimits, readBrief, hubRepos, briefRepo, turnText } from './workflow-lib.mjs';
 
 const ev = await readEvent();
 const s = load(ev.session_id);
@@ -10,6 +11,10 @@ const BRIEF = briefFile(ev.session_id);
 const tool = ev.tool_name || '';
 const input = ev.tool_input || {};
 const target = rel(input.file_path || input.notebook_path || '');
+
+// A brief or handoff Claude is about to write into a state folder (this repo's, or a child repo's in a folder of
+// repos): that folder gets its .gitignore first, so the person's notes never reach git.
+{ const m = /^(?:(.*)\/)?\.claude\/state(?:\/|$)/.exec(target); if (m && !target.startsWith('..')) try { ensureStateDir(path.join(root(), m[1] || '', '.claude', 'state')); } catch {} }
 
 const askMsg = (p, why) => `${p} is off limits for this job (${why}), so this change is blocked.\n` +
   `Ask ${cfg.person} in one line whether to change it, and keep working on the rest without it. ` +

@@ -5,7 +5,7 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { readEvent, load, save, context, config, root, stateDir, briefFile, BRIEF, HANDOFF_DIR, currentBranch, handoffBranch, hubRepos, kitDir } from './workflow-lib.mjs';
+import { readEvent, load, save, context, config, root, stateDir, ensureStateDir, briefFile, BRIEF, HANDOFF_DIR, currentBranch, handoffBranch, hubRepos, kitDir } from './workflow-lib.mjs';
 
 const ev = await readEvent();
 const cfg = config();
@@ -94,12 +94,13 @@ const elsewhereNote = elsewhere.length ? [
   ...elsewhere.map(w => `- ${w.rel}${w.branch ? ` (branch ${w.branch})` : ""}`),
   `They are not this session's work. Pick one up only if ${cfg.person}'s first message is about that job: then switch to its branch (or its worktree) first and use that file as your brief.`,
 ].join('\n') : '';
-const claim = rel => { claimed[rel] = Date.now(); fs.mkdirSync(stateDir(), { recursive: true }); fs.writeFileSync(claimedFile, JSON.stringify(claimed)); };
+const claim = rel => { claimed[rel] = Date.now(); ensureStateDir(); fs.writeFileSync(claimedFile, JSON.stringify(claimed)); };
 const next = cfg.waitForGo ? 'ask for "go"' : 'carry on with the next step';
 
 const out = hubNote ? [hubNote] : [];
 if (s.brief === 'none' && waiting.length === 1) {
   const { rel } = waiting[0];
+  ensureStateDir();
   fs.mkdirSync(path.join(root(), path.dirname(MY_BRIEF)), { recursive: true });
   fs.writeFileSync(path.join(root(), MY_BRIEF), read(rel));
   claim(rel);

@@ -11,7 +11,7 @@
 //   (pstack-routes.mjs), so nobody has to pick one.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readEvent, load, save, context, config, root, stateDir, lastTurn, briefGateOff, canWork, briefFile, notFromPerson, kitShown } from './workflow-lib.mjs';
+import { readEvent, load, save, context, config, root, stateDir, ensureStateDir, lastTurn, briefGateOff, canWork, briefFile, notFromPerson, kitShown } from './workflow-lib.mjs';
 import { ROUTES, pstackDir } from './pstack-routes.mjs';
 const KIT = kitShown();
 
@@ -103,6 +103,7 @@ if (briefGateOff() && s.brief === 'none') {
   const rest = prompt.replace(ANSWER, '').replace(APPROVE, '').trim();
   out.push(`${cfg.person} approved the brief in ${BRIEF}. Work to it now, without asking again.` + (rest ? ' Fold in what they added after "go".' : ''));
 } else if (s.brief === 'none' && HAS_BRIEF.test(prompt)) {
+  ensureStateDir();
   fs.mkdirSync(path.join(root(), path.dirname(BRIEF)), { recursive: true });
   fs.writeFileSync(path.join(root(), BRIEF), prompt);
   s.brief = 'approved';
@@ -138,7 +139,7 @@ if (briefGateOff() && s.brief === 'none') {
   ].join('\n'));
 } else if (canWork(s, cfg) && CORRECTION.test(prompt)) {
   s.corrections = (s.corrections || 0) + 1;
-  fs.mkdirSync(stateDir(), { recursive: true });
+  ensureStateDir();
   fs.appendFileSync(path.join(stateDir(), 'corrections.jsonl'), JSON.stringify({ at: new Date().toISOString(), session: ev.session_id, text: prompt.slice(0, 600) }) + '\n');
   out.push([
     `This reads like a correction from ${cfg.person}. In this same turn:`,
