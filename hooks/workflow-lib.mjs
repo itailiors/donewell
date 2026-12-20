@@ -264,3 +264,90 @@ export function lastTurn(transcriptPath) {
   } catch {}
   return { text, tokens };
 }
+
+// ---- Proof of a run: what actually ran after the last change, read from the transcript (not from the reply). ----
+// A Reddit reader's point (2026-12-20): "Checked: tests pass" is just another sentence Claude writes. So the done gate
+// also reads this turn's tool calls: a test, build or render has to have run after the last code change, and passed.
+
+// The tool calls of the current turn (since the person's last message), in order, each with its result.
+export function turnTools(transcriptPath) {
+  const entries = [];
+  try {
+    const lines = fs.readFileSync(transcriptPath, 'utf8').trim().split('\n');
+    for (let i = lines.length - 1; i >= 0; i--) {
+      let e; try { e = JSON.parse(lines[i]); } catch { continue; }
+      if (e.isSidechain) continue;
+      const c = e.message?.content;
+      if (e.type === 'user') {
+        const text = typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x.type === 'text').map(x => x.text).join('\n') : '';
+        if (text && !notFromPerson(text)) break;
+      }
+      entries.unshift(e);
+    }
+  } catch {}
+  const results = new Map();
+  for (const e of entries) if (e.type === 'user' && Array.isArray(e.message?.content))
+    for (const r of e.message.content) if (r.type === 'tool_result') results.set(r.tool_use_id, r);
+  const calls = [];
+  for (const e of entries) if (e.type === 'assistant' && Array.isArray(e.message?.content))
+    for (const u of e.message.content) if (u.type === 'tool_use') {
+      const r = results.get(u.id);
+      const out = !r ? '' : typeof r.content === 'string' ? r.content : Array.isArray(r.content) ? r.content.map(x => x.text || '').join('\n') : '';
+      calls.push({ name: u.name, input: u.input || {}, result: r ? { error: !!r.is_error, out } : null });
+    }
+  return calls;
+}
+
+const DOC_FILE = /(\.(md|mdx|markdown|txt|rst|adoc)$|(^|\/)(docs?|\.claude)\/|(^|\/)(LICENSE|CHANGELOG|README)[^/]*$)/i;
+// A shell command that runs tests, a build, a type check, a render or the program itself: something that shows the change works.
+export const CHECK_CMD = /\b((npm|pnpm|yarn|bun)\s+(run\s+)?(test|tests|build|ci|typecheck|type-check|check|lint|e2e|verify)\b|npx\s+(vitest|jest|playwright|tsc|eslint|mocha|ava|remotion)\b|node\s+--test\b|node\s+\S*(test|spec)\S*\.[cm]?[jt]s\b|\b(vitest|jest|mocha|pytest|tsc|ctest)\b|playwright\s+(test|screenshot)|python3?\s+-m\s+(pytest|unittest)|cargo\s+(test|build|check|clippy|run)|go\s+(test|build|vet|run)\b|dotnet\s+(test|build)|(gradlew?|mvn)\b[^|&;]*\b(test|build|check|verify)|\bmake\b|-runTests\b|blender\b[^|&;]*\s(-b|--background)\b|remotion\s+(render|still)|ffprobe\b|(npm|pnpm|yarn|bun)\s+run\s+[\w:-]+|\b(node|python3?|py|bun|deno|tsx|ts-node|uv\s+run)\s+(?!-[ec]\b)[\w./\\-]+\.(m?[jt]s|cjs|py)\b)/i;
+// A shell command that changes files (the brief gate's list, minus git, installs and other state that isn't code).
+const WRITES_CMD = /(\bsed\s+-i|\bperl\s+-pi|Set-Content|Add-Content|Out-File|New-Item|Copy-Item|Move-Item|Remove-Item|\b(rm|cp|mv|patch)\s|git\s+(apply|am|checkout\s+\S+\s+--|restore)\b|writeFileSync|write_text|open\([^)]*,\s*['"][wa])/i;
+const writesFile = cmd => WRITES_CMD.test(cmd) || /(^|[^>&2])>{1,2}\s*[\w./\\-]+/.test(cmd.replace(/2>&1|>\s*\/dev\/null|>\s*nul/gi, ''));
+const fileTokens = cmd => (cmd.match(/[\w.~\\/:-]+\.\w{1,6}\b/g) || []).map(t => t.replace(/\\/g, '/'));
+// A run that failed: a non-zero exit (Claude Code starts the result with "Exit code N"), or a failing test summary
+// printed by a run whose exit code was hidden (for example piped into tail).
+const FAILED_OUT = /^(error:\s*)?exit code [1-9]|\b[1-9]\d* (failed|failing|failures?|errors?)\b|^# fail [1-9]|^not ok \d|test result: FAILED|^FAILED\b|^FAIL\b|\bBUILD FAILED\b|error TS\d+/im;
+export const runFailed = r => !!r && (r.error || FAILED_OUT.test(r.out));
+// A call that never really ran: refused, timed out, interrupted, sent to the background, or no result yet.
+const didRun = r => !!r && !/^\s*command running in (the )?background/i.test(r.out) && (!r.error || /^\s*(error:\s*)?exit code \d/i.test(r.out));
+
+// What this turn shows: { code: files changed that aren't docs, ran: checks run after the last change, last: the last one }.
+export function proofOfRun(transcriptPath, known = []) {
+  const calls = turnTools(transcriptPath);
+  const changed = [];
+  let lastChange = -1;
+  const ran = [];
+  calls.forEach((c, i) => {
+    const file = String(c.input.file_path || c.input.notebook_path || '');
+    if (['Edit', 'Write', 'MultiEdit', 'NotebookEdit'].includes(c.name) && file) {
+      const f = rel(file);
+      if (!f.startsWith('.claude/state/') && !DOC_FILE.test(f)) { changed.push(f); lastChange = i; }
+      return;
+    }
+    if (c.name !== 'Bash' && c.name !== 'PowerShell') return;
+    const cmd = String(c.input.command || '');
+    const bare = cmd.replace(/"[^"]*"|'[^']*'/g, '""'); // a commit message that says "tests pass" runs nothing
+    const isCheck = CHECK_CMD.test(bare) || known.some(k => k && bare.includes(k));
+    if (writesFile(bare) && !isCheck) {
+      const files = fileTokens(cmd).filter(f => !DOC_FILE.test(f) && !f.includes('.claude/state/'));
+      if (files.length) { changed.push(...files); lastChange = i; }
+    }
+    if (isCheck && didRun(c.result)) ran.push({ i, cmd, result: c.result });
+  });
+  const after = ran.filter(r => r.i > lastChange);
+  return { code: [...new Set(changed)], ran: after, last: after[after.length - 1] || null, before: ran.length - after.length };
+}
+// The commands this repo is known to be checked with: backticked commands in the checks list and the brief's
+// Check / Done = lines, plus workflow.json "checkCommands".
+export function knownChecks(cfg, brief = '') {
+  const lines = [...(cfg.checks || []), ...brief.split('\n').filter(l => /^\s*[-*]?\s*\**(check|done\s*=)/i.test(l))];
+  const cmds = lines.flatMap(l => [...l.matchAll(/`([^`]+)`/g)].map(m => m[1].trim()));
+  return [...new Set([...cmds.filter(c => /\s|^\.{0,2}\//.test(c) || CHECK_CMD.test(c)), ...(cfg.checkCommands || [])])];
+}
+// The line that shows why a run failed, for the message.
+export const failLine = r => {
+  const lines = (r?.out || '').split('\n').map(l => l.trim()).filter(Boolean);
+  const hit = lines.find(l => FAILED_OUT.test(l) && !/^(error:\s*)?exit code/i.test(l)) || lines[0] || 'it failed';
+  return hit.slice(0, 120);
+};

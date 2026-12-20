@@ -5,7 +5,9 @@ The hooks installed by `install.mjs` enforce the first five; the rest are habits
 1. **Brief first.** Loose talk becomes a brief (Goal / Known / Done = / Check / Not in this round / Choices made),
    shown in a few lines, then work starts. Tiny clear changes skip it. (`prompt-router`, `brief-gate`)
 2. **Done means checked.** "Checked:" (what ran, with results) and "Not checked:" (what the person should try), and
-   the brief's Done = test run on what is delivered. (`done-gate`)
+   the brief's Done = test run on what is delivered. For code, a test, build, render or run of the program has to show
+   in the session after the last change, and pass (or the reply says plainly that it fails, or "Done = not run: <why>").
+   (`done-gate`) OTHERS 2026-12-20
 3. **Handoffs, one per job.** Past ~150k tokens, the job's handoff goes in `.claude/state/handoffs/<job>.md` with
    `Job:` and `Branch:` lines. A new session picks it up by itself only on that branch; other jobs' handoffs are
    listed, not taken. (`done-gate`, `session-brief`) KIT 2026-12-16

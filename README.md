@@ -71,6 +71,10 @@ results) and a `Not checked:` line (what you should try yourself). Every job als
 Claude has to say whether it met it on the files it's actually handing over. A `Stop` hook enforces this, so it holds
 even when the rules slip out of context.
 
+And it doesn't take Claude's word for it. The hook reads the session itself: if code changed, a test, build or run of
+the program has to show up after the last change, and pass. If the last run failed, the reply has to say so. A docs-only
+change, or a reply that says `Done = not run:` with a reason, is let through.
+
 ### #2: It Builds The Wrong Thing
 
 You describe something in passing. Claude takes the first reading and runs with it for twenty minutes.
@@ -130,8 +134,8 @@ These run on their own. You never type them.
 
 - **Brief gate** (`UserPromptSubmit`, `PreToolUse`): turns loose talk into a brief and blocks edits until it exists,
   plus ask-first paths.
-- **Done gate** (`Stop`): no "done" without `Checked:`, `Not checked:` and the Done = result. Writes the handoff
-  near the context limit.
+- **Done gate** (`Stop`): no "done" without `Checked:`, `Not checked:` and the Done = result, and for code, a real
+  test, build or run after the last change that passed. Writes the handoff near the context limit.
 - **Session brief** (`SessionStart`): picks up this branch's handoff, re-anchors after compaction, and offers repo
   setup where there's no `CLAUDE.md`.
 - **Rules** (`SessionStart`, plugin only): hands Claude the standing rules in
