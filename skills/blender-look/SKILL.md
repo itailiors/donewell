@@ -68,7 +68,11 @@ do that instead. Nothing here is tied to one subject: apply it to any object or 
   just below clipping.
 - Light bloom on practicals only, small.
 - Look at the render before you call it done: subject clear at phone size, nothing important lost in black,
-  no large area blown to white, the setting readable. Fix and render again until it is.
+  no large area blown to white, the setting readable.
+- At most 3 looks, each on a small preview (about 768 px on the long edge, 16-32 samples, denoised), then one
+  full-size final render with the settings above. Each look costs context, so fix everything you saw before the
+  next preview. If it still isn't right after the third look, stop: render the final anyway only if it's close,
+  and say under "Not checked:" what is still off and what you would try next, instead of looping.
 
 ## 7. Notes from the tests
 - First-person shots: the camera stays at the player's eyes. Pulling it back to show more room turns the arms into
