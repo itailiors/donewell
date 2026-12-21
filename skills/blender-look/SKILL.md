@@ -73,6 +73,10 @@ do that instead. Nothing here is tied to one subject: apply it to any object or 
   full-size final render with the settings above. Each look costs context, so fix everything you saw before the
   next preview. If it still isn't right after the third look, stop: render the final anyway only if it's close,
   and say under "Not checked:" what is still off and what you would try next, instead of looping.
+- If it moves, stills don't prove it. Use one of the 3 looks on a small sheet of consecutive frames around the
+  action, and run `scripts/motion_check.py` from this skill's folder: it measures foot slide, ground gap, rotation spikes
+  and the loop seam (it renders nothing, so it isn't a look). How to run it, limits, sources and the F-curve API note:
+  `~/.claude/donewell/kit/guides/blender.md`, "If it moves".
 
 ## 7. Notes from the tests
 - First-person shots: the camera stays at the player's eyes. Pulling it back to show more room turns the arms into

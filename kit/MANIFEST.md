@@ -38,6 +38,7 @@ A repo can match more than one kind (for example Remotion inside a web app). Add
 | `guides/animation.md` | an animated short, episode or series; "cartoon", "toon"; a "story video" with characters | A pointer in CLAUDE.md to it, next to `guides/video.md` |
 | `guides/blender.md` | Blender kind above | The `blender-look` skill named in CLAUDE.md, and a `LOOK-PROFILE.md` if the repo has a fixed look |
 | `guides/multiplayer.md` | netcode, "co-op", "online", "multiplayer", Netcode for GameObjects / Mirror / FishNet in packages | Its check list goes into the Definition of done |
+| `guides/models.md` | none: it is about how we work, not about a repo | Nothing; `workflow.md` 12 points to it |
 
 ## Folder notes
 
