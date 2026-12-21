@@ -162,7 +162,8 @@ These run on their own. You never type them.
 - **[Taste](kit/taste.md) and [workflow](kit/workflow.md):** the rules behind the hooks, including the 8 out of 10
   bar and never changing a test to raise a score.
 - **Guides:** [look](kit/guides/look.md), [video](kit/guides/video.md), [animation](kit/guides/animation.md),
-  [Blender](kit/guides/blender.md), [multiplayer](kit/guides/multiplayer.md).
+  [Blender](kit/guides/blender.md), [multiplayer](kit/guides/multiplayer.md),
+  [models](kit/guides/models.md).
 - **Starters:** [static site](kit/starters/web-static.md), [Vite](kit/starters/web-vite.md),
   [Unity](kit/starters/unity.md), [Chrome extension](kit/starters/chrome-wxt.md),
   [Remotion](kit/starters/remotion.md), [Blender](kit/starters/blender.md), [Python](kit/starters/python-uv.md).

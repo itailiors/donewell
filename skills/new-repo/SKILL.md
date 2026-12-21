@@ -47,4 +47,6 @@ line, and list anything in their CLAUDE.md that disagrees with the kit for them 
   Never merge.
 - Repo settings, making it public, Pages, adding it to the Claude GitHub app, installs on their PC: list them as
   "Yours to do", don't do them.
+- Count your questions to the person before sending the brief and again before the report: 2 in the whole run, at most.
+  Keep the 2 that change what gets added; answer the rest with your own pick.
 - Report: pieces added, pieces left out (one line each), questions you answered for yourself, then Checked / Not checked.

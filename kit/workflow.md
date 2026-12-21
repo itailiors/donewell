@@ -30,3 +30,4 @@ The hooks installed by `install.mjs` enforce the first five; the rest are habits
     command: `pstack-routing.md`. Non-code work uses the repo's playbooks and `blender-look`, not poteto-mode.
     (`prompt-router`) KIT 2026-12-17. The installer also turns on context7 and Matt Pocock's skills in every repo.
 12. **Model.** Opus at high effort; lookups and bulk edits go to a lighter subagent, never by asking the person to switch.
+    Which model fits which job, and how to brief visual work: `guides/models.md`.

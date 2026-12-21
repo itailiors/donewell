@@ -123,6 +123,13 @@ playbook or bible wins where it speaks; the person's newer decision wins. KIT = 
 - Automated checks in the cut script: fail a shot whose sample frames are mostly flat world colour, and a slot
   whose characters don't move apart from the camera; until measured, check by eye on a sheet every 4 frames. OWN
   2026-12-19
+- That sheet finds standing still; it misses one-frame pops. Around every action, contact and cut, look at
+  consecutive frames too (up to 32, half before and half after). OTHERS 2026-12-21 (a Unity recording tool)
+  https://github.com/hatayama/unity-cli-loop/tree/2ef564b4/.claude/skills/uloop-record-video
+- When a motion fix doesn't hold, render the frames just before and after the problem side by side and list every
+  difference. OTHERS 2026-10-21 (Opus 5.5) https://nervegna.substack.com/p/how-to-build-a-motion-design-studio
+- Measure and look; failing either is a fail. A check counts only after it has caught a defect planted on purpose.
+  What to measure, with sources: `blender.md`, "If it moves". OTHERS 2026-12-21 (links there)
 - Every note the person gives on a draft becomes a rule in the project's playbook that session. `workflow.md` 9
 - The person's eye and ear, then real retention after posting, judge. AI scores never gate; `fresh-viewer` only says
   what a first-time viewer takes away. `workflow.md` 8 (OWN 2026-12-14)
